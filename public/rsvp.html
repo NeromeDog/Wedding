@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>RSVP | Sam & Jamie's Wedding</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --cream: #faf7ef;
+  --sage: #52654a;
+  --light-sage: #e5e9dc;
+  --ink: #242721;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'Nunito', sans-serif;
+  line-height: 1.6;
+}
+
+header {
+  text-align: center;
+  padding: 24px 15px;
+  border-bottom: 2px solid var(--ink);
+}
+
+header a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+header h2 {
+  margin: 0;
+  font-family: 'Caveat', cursive;
+  font-size: 32px;
+}
+
+main {
+  max-width: 680px;
+  margin: auto;
+  padding: 20px;
+}
+
+h1, h2, h3 {
+  font-family: 'Caveat', cursive;
+  color: var(--sage);
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: 46px;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+h2 { font-size: 32px; }
+h3 { font-size: 27px; }
+
+.intro {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.heart {
+  text-align: center;
+  font-size: 30px;
+  color: var(--sage);
+}
+
+.section {
+  padding: 20px;
+  border: 1px solid #c9d0bf;
+  border-radius: 16px;
+  margin-bottom: 22px;
+  background: rgba(255,255,255,.4);
+}
+
+label {
+  display: block;
+  font-weight: 700;
+  margin: 14px 0 5px;
+}
+
+input, select, textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #aab5a2;
+  border-radius: 8px;
+  background: #fffdf8;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+textarea {
+  min-height: 85px;
+  resize: vertical;
+}
+
+button {
+  font: inherit;
+  font-weight: 700;
+  padding: 13px 20px;
+  border-radius: 28px;
+  cursor: pointer;
+  border: 1px solid var(--sage);
+  background: var(--sage);
+  color: white;
+}
+
+.outline {
+  background: transparent;
+  color: var(--sage);
+}
+
+.full { width: 100%; }
+
+.guest {
+  padding: 15px 0;
+  border-bottom: 1px solid #c9d0bf;
+  margin-bottom: 15px;
+}
+
+.guest:last-child {
+  border-bottom: none;
+}
+
+.meals {
+  margin-top: 20px;
+  padding: 15px;
+  background: var(--light-sage);
+  border-radius: 12px;
+}
+
+.meals[hidden] {
+  display: none;
+}
+
+.small {
+  font-size: 13px;
+  color: #52594e;
+}
+
+.remove {
+  background: transparent;
+  border: none;
+  color: #785044;
+  padding: 8px 0;
+  text-decoration: underline;
+}
+
+dialog {
+  border: 0;
+  padding: 0;
+  width: min(96vw, 800px);
+  max-height: 92dvh;
+  border-radius: 14px;
+  background: var(--cream);
+  overflow: auto;
+}
+
+dialog::backdrop {
+  background: rgba(0,0,0,.65);
+}
+
+.menu-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--cream);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 15px;
+  border-bottom: 1px solid #c9d0bf;
+}
+
+.close {
+  padding: 0;
+  width: 42px;
+  height: 42px;
+  font-size: 24px;
+}
+
+.menu-image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.menu-bottom {
+  padding: 20px;
+}
+
+.notice {
+  background: var(--light-sage);
+  padding: 15px;
+  border-radius: 10px;
+  margin: 15px 0;
+  text-align: center;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  font-family: 'Caveat', cursive;
+  font-size: 26px;
+  color: var(--sage);
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <a href="/">
+    <h2>SAM &amp; JAMIE'S WEDDING</h2>
+  </a>
+  <div>16 · 08 · 2027</div>
+</header>
+
+<main>
+
+<div class="heart">♡</div>
+<h1>Will you be joining us?</h1>
+
+<p class="intro">
+  We can't wait to celebrate our special day with you!
+  Please let us know if you can make it.
+</p>
+
+<div class="notice">
+  Preview only — RSVPs are not being saved yet.
+</div>
+
+<form id="rsvpForm">
+
+<section class="section">
+
+<h2>Your details &amp; who's joining us</h2>
+
+<label for="email">Your email address *</label>
+<input id="email" type="email" required autocomplete="email">
+
+<label for="phone">Your phone number *</label>
+<input id="phone" type="tel" required autocomplete="tel">
+
+<p class="small">
+Your contact details will only be used to keep in touch
+with you about our wedding.
+</p>
+
+<button type="button" class="outline full"
+onclick="openMenu()">
+View our wedding menu
+</button>
+
+<div id="guests"></div>
+
+<button type="button" class="outline full"
+onclick="addGuest(false)">
++ Add another invited guest
+</button>
+
+</section>
+
+<section class="section">
+
+<h2>Let's get the party started!</h2>
+
+<label for="songs">
+What songs would get you on the dance floor?
+</label>
+
+<textarea id="songs"
+placeholder="Tell us your favourite songs..."></textarea>
+
+</section>
+
+<div class="heart">♡</div>
+
+<button type="submit" class="full">
+Submit RSVP
+</button>
+
+<p id="result" role="status" class="notice" hidden></p>
+
+</form>
+
+</main>
+
+<footer>
+Eat, drink and get married.
+<br>
+Sam &amp; Jamie ♡
+</footer>
+
+<dialog id="menuDialog" aria-labelledby="menuTitle">
+
+<div class="menu-bar">
+  <strong id="menuTitle">Our wedding menu</strong>
+  <button type="button" class="close"
+  aria-label="Close wedding menu"
+  onclick="closeMenu()">×</button>
+</div>
+
+<img src="/wedding-menu.png"
+class="menu-image"
+alt="Sam and Jamie's illustrated wedding breakfast menu">
+
+<div class="menu-bottom">
+  <button type="button" class="full"
+  onclick="closeMenu()">Back to RSVP</button>
+</div>
+
+</dialog>
+
+<script>
+
+const menu = {
+  starter: [
+    'Soup of the day (V)',
+    'Prawn cocktail',
+    'Duck & port parfait',
+    'Cheese soufflé (V)'
+  ],
+  main: [
+    'Roast beef',
+    'Roast chicken',
+    'Sea bass',
+    'Wellington (VG)'
+  ],
+  dessert: [
+    'Basque cheesecake (V)',
+    'Raspberry & elderflower fool (V)',
+    'Chocolate fondant (V)',
+    'Vanilla panna cotta'
+  ]
+};
+
+let guestNumber = 0;
+
+function options(items, placeholder) {
+  return '<option value="">' + placeholder + '</option>' +
+    items.map(item =>
+      '<option>' + item.replaceAll('&', '&amp;') + '</option>'
+    ).join('');
+}
+
+function addGuest(isLead) {
+
+  guestNumber++;
+
+  const guest = document.createElement('div');
+  guest.className = 'guest';
+
+  guest.innerHTML = `
+    <h3>${isLead ? 'Your name' : 'Additional invited guest'}</h3>
+
+    <label>
+      Full name ${isLead ? '*' : ''}
+      <input class="guest-name" type="text"
+      placeholder="First name and surname"
+      ${isLead ? 'required' : ''}>
+    </label>
+
+    <label>
+      Will you be joining us?
+      <select class="attendance">
+        <option value="">Please select</option>
+        <option value="accepted">Joyfully accepts!</option>
+        <option value="declined">Regretfully declines</option>
+      </select>
+    </label>
+
+    <div class="meals" hidden>
+
+      <h3>Let's talk food!</h3>
+
+      <button type="button" class="outline full"
+      onclick="openMenu()">View our wedding menu</button>
+
+      <label>
+        Starter *
+        <select class="meal">
+          ${options(menu.starter, 'Choose your starter')}
+        </select>
+      </label>
+
+      <label>
+        Main course *
+        <select class="meal">
+          ${options(menu.main, 'Choose your main')}
+        </select>
+      </label>
+
+      <label>
+        Dessert *
+        <select class="meal">
+          ${options(menu.dessert, 'Choose your dessert')}
+        </select>
+      </label>
+
+      <label>
+        Any allergies or dietary requirements?
+        <textarea placeholder="Please let us know..."></textarea>
+      </label>
+
+      <h3>What's your tipple?</h3>
+
+      <select class="wine">
+        <option value="">Choose your wine preference</option>
+        <option value="red">Team Red — Red all the way!</option>
+        <option value="white">Team White — Keep it crisp!</option>
+        <option value="either">Either — I'm not fussy!</option>
+      </select>
+
+    </div>
+
+    ${isLead ? '' :
+    '<button type="button" class="remove">Remove guest</button>'}
+  `;
+
+  const name = guest.querySelector('.guest-name');
+  const attendance = guest.querySelector('.attendance');
+  const meals = guest.querySelector('.meals');
+
+  function updateGuest() {
+
+    const active = isLead ||
+      name.value.trim() !== '' ||
+      attendance.value !== '';
+
+    name.required = active;
+    attendance.required = active;
+
+    const attending = attendance.value === 'accepted';
+
+    meals.hidden = !attending;
+
+    meals.querySelectorAll('select, textarea').forEach(field => {
+      field.disabled = !attending;
+    });
+
+    meals.querySelectorAll('.meal, .wine').forEach(field => {
+      field.required = attending;
+    });
+  }
+
+  name.addEventListener('input', updateGuest);
+  attendance.addEventListener('change', updateGuest);
+
+  const remove = guest.querySelector('.remove');
+
+  if (remove) {
+    remove.addEventListener('click', () => guest.remove());
+  }
+
+  document.getElementById('guests').appendChild(guest);
+
+  updateGuest();
+}
+
+const menuDialog = document.getElementById('menuDialog');
+
+function openMenu() {
+  menuDialog.showModal();
+  menuDialog.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+}
+
+function closeMenu() {
+  menuDialog.close();
+}
+
+menuDialog.addEventListener('close', () => {
+  document.body.style.overflow = '';
+});
+
+addGuest(true);
+addGuest(false);
+
+document.getElementById('rsvpForm')
+.addEventListener('submit', function(event) {
+
+  event.preventDefault();
+
+  const result = document.getElementById('result');
+
+  result.hidden = false;
+  result.textContent =
+    'Your form is complete! This is a preview, so no information has been saved.';
+
+  result.scrollIntoView({behavior: 'smooth'});
+});
+
+</script>
+
+</body>
+</html>
