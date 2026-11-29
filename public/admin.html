@@ -268,6 +268,8 @@ nav{background-blend-mode:luminosity,normal;background-color:#78845c;background-
 .table-wrap{overflow-x:auto;max-width:100%;scrollbar-width:auto}table{table-layout:auto}th,td{overflow-wrap:normal;word-break:normal;vertical-align:middle}table.guest-table{min-width:1050px}table.guest-table.detailed{min-width:1510px} .guest-table th:nth-child(1){min-width:135px}.guest-table th:nth-child(2){min-width:110px}.guest-table th:nth-child(3),.guest-table th:nth-child(4){min-width:145px}.guest-table th:nth-child(5){min-width:190px}.guest-table th:nth-child(6){min-width:75px}.guest-table th:nth-child(7){min-width:155px}.guest-table th:nth-child(8){min-width:135px}.guest-table th:nth-child(9){min-width:205px}.guest-table th:nth-child(10){min-width:145px}.guest-table td:nth-child(2),.guest-table td:nth-child(6),.guest-table td:nth-child(9),.guest-table td:nth-child(10){white-space:nowrap}.guest-table td:first-child,.guest-table th:first-child{position:sticky;left:0;z-index:1;background:#fffdf7}.guest-table tr:nth-child(even) td:first-child{background:#f5efe2}.guest-table th:first-child{background:#78845c;color:white}.scroll-note{font:12px Arial,sans-serif;color:#666;margin:0 0 7px}
 @media(max-width:850px){header .approved-banner{height:auto;width:100%;max-height:170px}nav{background:#78845c}#filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#filters input{min-width:0}#filters select{min-width:0}}
 
+
+#editDialog{width:min(540px,calc(100% - 28px));max-height:90vh;overflow:auto;border:1px solid var(--border);border-radius:14px;background:var(--cream);color:var(--ink);padding:24px}#editDialog::backdrop{background:#25291e88}#editDialog label{display:block;margin:12px 0 5px;font-weight:bold;font-size:13px}#editDialog input,#editDialog select,#editDialog textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--border);border-radius:7px;background:#fffdf8;color:var(--ink)}#editDialog textarea{min-height:80px;resize:vertical}.edit-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.edit-actions button,.row-edit button{white-space:nowrap}.row-edit{display:flex;gap:5px;flex-wrap:wrap}.row-edit button{font-size:12px;padding:7px 9px}.guest-table td:last-child{min-width:150px}.edit-cancel{background:#eee7d8;color:var(--dark)}#editNotice{font-size:13px;color:var(--dark)}
 </style>
 </head>
 <body>
@@ -348,6 +350,7 @@ nav{background-blend-mode:luminosity,normal;background-color:#78845c;background-
       <span id="updated" class="small"></span>
     </div>
 
+    <p id="editNotice" role="status"></p>
     <p id="dataError" class="error" role="alert"></p>
 
     <h2 id="pageTitle">Overview</h2>
@@ -376,7 +379,7 @@ nav{background-blend-mode:luminosity,normal;background-color:#78845c;background-
 
 <footer>Sam &amp; Jamie ♡ 16.08.2027</footer>
 
-<script>
+<dialog id="editDialog" aria-labelledby="editTitle"><h2 id="editTitle"></h2><form id="editForm"><div id="editFields"></div><p id="editError" class="error" role="alert"></p><div class="edit-actions"><button type="submit" id="editSave">Save changes ♡</button><button type="button" id="editCancel" class="edit-cancel">Cancel</button></div></form></dialog><script>
 const $ = id => document.getElementById(id);
 let data = null;
 let currentPage = "Overview";
@@ -484,7 +487,8 @@ function makeTable(headers, rows) {
   rows.forEach(row => {
     const tr = element("tr");
     row.forEach(value => {
-      const td = element("td", value ?? "—");
+      const td = element("td", value instanceof Node ? undefined : (value ?? "—"));
+      if (value instanceof Node) td.append(value);
       if (value === "Attending") td.className = "accepted";
       if (value === "Declined") td.className = "declined";
       tr.append(td);
@@ -540,6 +544,7 @@ function render() {
     ];
 
     if (detailed) headers.push("Lead guest", "Email", "Phone");
+    headers.push("Actions");
 
     const rows = guests.map(g => {
       const row = [
@@ -548,6 +553,12 @@ function render() {
         g.wine_preference, g.dietary_requirements
       ];
       if (detailed) row.push(g.lead_guest_name, g.email, g.phone);
+      const actions = element("div", undefined, "row-edit");
+      for (const [label, handler] of [["Edit guest", () => openEditor(g, false)], ["Edit RSVP", () => openEditor(g, true)]]) {
+        const button = element("button", label); button.type = "button";
+        button.addEventListener("click", handler); actions.append(button);
+      }
+      row.push(actions);
       return row;
     });
 
@@ -620,8 +631,7 @@ function render() {
 
   if (currentPage === "Settings") {
     content.append(element("p",
-      "Editing and deleting RSVPs will be enabled after testing. " +
-      "Your existing submissions have not been changed."));
+      "Guest and RSVP editing is available in the guest table. Deletion will be enabled after testing."));
   }
 }
 
@@ -684,6 +694,65 @@ document.querySelectorAll("[data-page]").forEach(button => {
 });
 
 $("refresh").addEventListener("click", loadData);
+
+
+let editContext = null;
+function openEditor(g, isRsvp) {
+  const r = data.rsvps.find(r => r.rsvp_id === g.rsvp_id);
+  if (isRsvp && !r) return;
+  editContext = {g, isRsvp};
+  $("editTitle").textContent = isRsvp ? "Edit RSVP — " + r.lead_guest_name : "Edit guest — " + g.full_name;
+  $("editError").textContent = "";
+  const fields = $("editFields"); fields.replaceChildren();
+  function field(parent, name, label, value, type="text", options=[], required=true) {
+    const id = "edit_" + name;
+    const l = element("label",label); l.htmlFor=id;
+    const input = element(type === "select" ? "select" : type === "textarea" ? "textarea" : "input");
+    input.id=id; input.name=name; input.required=required;
+    if(type === "select") {
+      for(const [v,t] of options){const o=element("option",t);o.value=v;input.append(o);}
+    } else if(type !== "textarea") input.type=type;
+    input.value=value ?? ""; parent.append(l,input); return input;
+  }
+  if(isRsvp){
+    fields.append(element("p","These details apply to everyone on this RSVP."));
+    field(fields,"email","Email address",r.email,"email").maxLength=254;
+    field(fields,"phone","Telephone number",r.phone,"tel").maxLength=40;
+    field(fields,"song_requests","Song requests",r.song_requests,"textarea",[],false).maxLength=4000;
+  } else {
+    field(fields,"full_name","Guest name",g.full_name).maxLength=250;
+    const attendance=field(fields,"attendance","Attendance",g.attendance,"select",[["accepted","Attending"],["declined","Declined"],["pending","Pending"]]);
+    const meals=element("div"); fields.append(meals);
+    for(const course of ["starter","main","dessert"]){
+      field(meals,course+"_id",course === "main" ? "Main course" : course[0].toUpperCase()+course.slice(1),g[course+"_id"],"select",[["","Choose a dish"],...data.menu.filter(m=>m.course===course && ["adult","both"].includes(m.menu_type)).map(m=>[String(m.menu_option_id),m.dish_name])]);
+    }
+    field(meals,"wine_preference","Wine preference",g.wine_preference,"select",[["","Choose wine"],["red","Red"],["white","White"],["either","Either"]]);
+    field(meals,"dietary_requirements","Dietary requirements and allergies",g.dietary_requirements,"textarea",[],false).maxLength=2000;
+    const warning=element("p","Saving as declined or pending removes existing meal, wine and dietary choices.","error");fields.append(warning);
+    function toggle(){const attending=attendance.value==="accepted";meals.hidden=!attending;meals.querySelectorAll("input,select,textarea").forEach(x=>x.disabled=!attending);warning.hidden=attending;}
+    attendance.addEventListener("change",toggle);toggle();
+  }
+  $("editDialog").showModal();
+}
+$("editCancel").addEventListener("click",()=>$("editDialog").close());
+$("editDialog").addEventListener("close",()=>{editContext=null;$("editFields").replaceChildren();});
+$("editDialog").addEventListener("cancel",e=>{if($("editSave").disabled)e.preventDefault();});
+$("editForm").addEventListener("submit",async e=>{
+  e.preventDefault(); if(!editContext)return;
+  const {g,isRsvp}=editContext;
+  const payload=Object.fromEntries(new FormData(e.currentTarget));
+  payload.action=isRsvp?"update_rsvp":"update_guest";
+  payload[isRsvp?"rsvp_id":"guest_id"]=isRsvp?g.rsvp_id:g.guest_id;
+  $("editSave").disabled=true;$("editCancel").disabled=true;$("editError").textContent="";
+  try{
+    const result=await request("/api/admin-update",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    if(result.status===401){$("editDialog").close();showLogin();$("loginError").textContent="Session expired. Please log in again.";return;}
+    if(!result.body.success){$("editError").textContent=result.body.message||"Unable to save changes.";return;}
+    $("editDialog").close();await loadData();
+    $("editNotice").textContent="Changes saved successfully.";
+  }catch{ $("editError").textContent="Unable to confirm save. Refresh the dashboard before trying again."; }
+  finally{$("editSave").disabled=false;$("editCancel").disabled=false;}
+});
 
 (async function init() {
   try {
