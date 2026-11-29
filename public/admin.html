@@ -274,6 +274,8 @@ nav{background-blend-mode:luminosity,normal;background-color:#78845c;background-
 #deleteDialog{width:min(540px,calc(100% - 28px));max-height:90vh;overflow:auto;border:1px solid var(--border);border-radius:14px;background:var(--cream);color:var(--ink);padding:24px}#deleteDialog::backdrop{background:#25291e88}#deleteDialog label{display:block;margin:12px 0 5px;font-weight:bold}#deleteDialog select{width:100%}.delete-outline{background:transparent;color:#934c42;border:1px solid #ad6559}.delete-outline:hover,#deleteConfirm{background:#a05247;color:white}.guest-table td:last-child{min-width:205px}.row-edit{display:grid;grid-template-columns:repeat(2,max-content)}
 
 #addDialog{width:min(620px,94vw);max-height:88vh;overflow:auto;border:1px solid var(--border);border-radius:14px;background:#fffdf7;color:var(--ink);padding:24px}#addDialog::backdrop{background:#0007}#addDialog label{display:block;margin:12px 0 5px}#addDialog input,#addDialog select,#addDialog textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--border);border-radius:7px;background:#fffdf8}#addDialog fieldset{border:1px solid var(--border);border-radius:9px;margin:16px 0;padding:14px}#addDialog legend{color:var(--dark);font-weight:bold}#addDialog .edit-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+
+.export-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px}.export-grid .panel h3{margin-top:0}.export-grid button{display:block;margin:8px 0;width:100%;text-align:left}#cateringPrint{display:none}@media print{body:has(#cateringPrint)>:not(#cateringPrint){display:none!important}#cateringPrint{display:block!important;color:#000;background:white}#cateringPrint table{font-size:10pt;width:100%;table-layout:auto}#cateringPrint th{color:#000;background:#eee;white-space:normal}#cateringPrint .table-wrap{overflow:visible;border:0}#cateringPrint tr{break-inside:avoid}#cateringPrint thead{display:table-header-group}@page{size:A4 landscape;margin:12mm}}
 </style>
 </head>
 <body>
@@ -528,6 +530,43 @@ function attendanceLabel(value) {
   }[value] || value;
 }
 
+function exportReports(d){
+ const all=d.guests, attending=all.filter(g=>g.attendance==='accepted');
+ const headers=['Guest name','Attendance','RSVP ID','Lead guest','Email','Telephone','Starter','Main','Dessert','Wine','Dietary requirements'];
+ const guest=g=>[g.full_name,attendanceLabel(g.attendance),g.rsvp_id,g.lead_guest_name,g.email,g.phone,g.starter,g.main,g.dessert,g.wine_preference,g.dietary_requirements];
+ const list=a=>[headers,...a.map(guest)];
+ const meals=[['Course','Dish','Portions'],...['starter','main','dessert'].flatMap(c=>{const counts=new Map();for(const m of d.menu.filter(m=>m.course===c&&['adult','both'].includes(m.menu_type)))counts.set(m.dish_name,0);for(const g of attending){const k=g[c]||'Not selected';counts.set(k,(counts.get(k)||0)+1);}return [...counts].map(([k,v])=>[c,k,v]);})];
+ return {'All guests':list(all),'Confirmed guests':list(attending),'Pending responses':list(all.filter(g=>g.attendance==='pending')),'Declined invitations':list(all.filter(g=>g.attendance==='declined')),'Catering report':[['Guest name','Starter','Main','Dessert','Dietary requirements'],...attending.map(g=>[g.full_name,g.starter,g.main,g.dessert,g.dietary_requirements])],'Meal quantities':meals,'Wine preferences':[['Guest name','Wine preference'],...attending.map(g=>[g.full_name,g.wine_preference])],'Wine totals':[['Preference','Guests'],...['red','white','either'].map(w=>[w,attending.filter(g=>g.wine_preference===w).length]),['Not selected',attending.filter(g=>!['red','white','either'].includes(g.wine_preference)).length]],'Song requests':[['Requested by','Song requests'],...d.songs.map(s=>[s.requested_by,s.songs])]};
+}
+function exportDownload(bytes,name,type){const url=URL.createObjectURL(new Blob([bytes],{type}));const a=element('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+function exportCSV(rows,name){const csv=rows.map(r=>r.map(v=>{let s=String(v??'');if(typeof v!=='number'&&(/^[\s\u0000-\u001f]*[=+@-]/.test(s)||/^[\t\r\n]/.test(s)))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}).join(',')).join('\r\n');exportDownload('\ufeff'+csv,name+'.csv','text/csv;charset=utf-8');}
+// Self-contained, uncompressed ZIP / Office Open XML workbook; no external scripts.
+function exportXlsx(reports){
+ const enc=new TextEncoder(), files=[];const xml=s=>String(s??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+ const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main', rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships', pkg='http://schemas.openxmlformats.org/package/2006/relationships';const names=Object.keys(reports);const add=(n,s)=>files.push([enc.encode(n),enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+s)]);
+ add('[Content_Types].xml',`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${names.map((n,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
+ add('_rels/.rels',`<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+ add('xl/workbook.xml',`<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets>${names.map((n,i)=>`<sheet name="${xml(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`);
+ add('xl/_rels/workbook.xml.rels',`<Relationships xmlns="${pkg}">${names.map((n,i)=>`<Relationship Id="rId${i+1}" Type="${rel}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}</Relationships>`);
+ names.forEach((n,i)=>{const rows=reports[n];add(`xl/worksheets/sheet${i+1}.xml`,`<worksheet xmlns="${ns}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${rows[0].map((h,j)=>`<col min="${j+1}" max="${j+1}" width="${Math.min(55,Math.max(15,...rows.map(r=>String(r[j]??'').length+2)))}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r,k)=>`<row r="${k+1}">${r.map((v,j)=>{const ref=String.fromCharCode(65+j)+(k+1);return typeof v==='number'&&Number.isFinite(v)?`<c r="${ref}"><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;}).join('')}</row>`).join('')}</sheetData><autoFilter ref="A1:${String.fromCharCode(64+rows[0].length)}${rows.length}"/></worksheet>`);});
+ const crc=b=>{let c=-1;for(const v of b){c^=v;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^-1)>>>0;};const parts=[],central=[];let offset=0,cs=0;const header=(size,fields)=>{const b=new Uint8Array(size),v=new DataView(b.buffer);for(const [p,n,w] of fields)w===2?v.setUint16(p,n,true):v.setUint32(p,n,true);return b;};
+ for(const [n,b] of files){const c=crc(b);const h=header(30,[[0,0x04034b50,4],[4,20,2],[14,c,4],[18,b.length,4],[22,b.length,4],[26,n.length,2]]);parts.push(h,n,b);const ch=header(46,[[0,0x02014b50,4],[4,20,2],[6,20,2],[16,c,4],[20,b.length,4],[24,b.length,4],[28,n.length,2],[42,offset,4]]);central.push(ch,n);cs+=46+n.length;offset+=30+n.length+b.length;}
+ return new Blob([...parts,...central,header(22,[[0,0x06054b50,4],[8,files.length,2],[10,files.length,2],[12,cs,4],[16,offset,4]])]);
+}
+function printCatering(reports){const p=element('section');p.id='cateringPrint';p.append(element('h1','Sam & Jamie — Catering report'),element('p','16 August 2027 · Bartons Mill'),element('p','Confirmed guests: '+(reports['Catering report'].length-1)+' · Prepared '+new Date().toLocaleString('en-GB')));for(const name of ['Meal quantities','Wine totals','Catering report']){const rows=reports[name];p.append(element('h2',name),makeTable(rows[0],rows.slice(1)));}document.body.append(p);try{window.print();}finally{p.remove();}}
+function renderExports(content){
+ content.append(element('p','Download the latest wedding data. Catering reports exclude contact details. Guest lists and the complete workbook contain private information.'));
+ const status=element('p','','small');status.setAttribute('role','status');content.append(status);
+ const grid=element('div',undefined,'export-grid');content.append(grid);
+ async function run(button,action){button.disabled=true;status.textContent='Checking latest data…';try{const result=await request('/api/admin-data');if(result.status===401){showLogin();return;}if(!result.body.success)throw Error();const reports=exportReports(result.body);action(reports);status.textContent='Report prepared.';}catch(e){status.textContent='Unable to prepare report. Please refresh and try again.';}finally{button.disabled=false;}}
+ function card(title,desc,actions){const panel=element('div',undefined,'panel');panel.append(element('h3',title),element('p',desc,'small'));for(const [label,action] of actions){const b=element('button',label);b.type='button';b.onclick=()=>run(b,action);panel.append(b);}grid.append(panel);}
+ const csv=n=>[n+' CSV',r=>exportCSV(r[n],n.toLowerCase().replace(/ /g,'-'))];
+ card('Complete wedding workbook','All nine reports in separate Excel worksheets.',[['Download Excel (.xlsx)',r=>exportDownload(exportXlsx(r),'wedding-reports.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')]]);
+ card('Guest lists','Contact details and attendance.', ['All guests','Confirmed guests','Pending responses','Declined invitations'].map(csv));
+ card('Catering report','Confirmed guests only; no contact details.',[csv('Catering report'),['Print catering report',printCatering]]);
+ card('Meal quantities','Portions per dish, including zero selections.',[csv('Meal quantities')]);card('Wine preferences','Individual choices and totals.',[csv('Wine preferences'),csv('Wine totals')]);card('Song requests','Requested songs for the DJ.',[csv('Song requests')]);
+}
+
 function render() {
   if (!data) return;
 
@@ -635,8 +674,7 @@ function render() {
   }
 
   if (currentPage === "Exports") {
-    content.append(element("p",
-      "Export tools will be added after database testing."));
+    renderExports(content);
   }
 
   if (currentPage === "Settings") {
