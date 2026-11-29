@@ -1,0 +1,646 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sam & Jamie | Wedding Management</title>
+<style>
+:root {
+  --cream: #faf6ed;
+  --sage: #78865c;
+  --dark: #4b583b;
+  --border: #ded7c4;
+  --red: #ad6559;
+  --ink: #38382e;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: Arial, sans-serif;
+}
+[hidden] { display: none !important; }
+h1, h2, h3 {
+  font-family: Georgia, serif;
+  font-weight: normal;
+}
+header {
+  text-align: center;
+  padding: 30px 15px;
+  border-bottom: 1px solid var(--border);
+}
+header h1 {
+  font-size: clamp(26px, 4vw, 44px);
+  margin: 0 0 10px;
+  color: var(--dark);
+}
+.subtitle {
+  letter-spacing: 3px;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.date {
+  margin-top: 15px;
+  font-family: Georgia, serif;
+}
+button, input, select {
+  font: inherit;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+button {
+  background: var(--sage);
+  color: white;
+  cursor: pointer;
+}
+button:hover { background: var(--dark); }
+button:disabled { opacity: .6; cursor: wait; }
+input, select {
+  background: #fffdf8;
+  color: var(--ink);
+}
+.login {
+  max-width: 430px;
+  margin: 60px auto;
+  padding: 35px;
+  background: #fffdf7;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  text-align: center;
+  box-shadow: 0 8px 30px #0000000a;
+}
+.login input, .login button {
+  width: 100%;
+  margin-top: 12px;
+}
+.error { color: var(--red); }
+.layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: 75vh;
+}
+nav {
+  background: var(--sage);
+  padding: 20px 12px;
+}
+nav button {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  margin-bottom: 7px;
+}
+nav button.active {
+  background: var(--cream);
+  color: var(--dark);
+}
+main {
+  padding: 24px;
+  min-width: 0;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.stat, .panel {
+  background: #fffdf7;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+.stat strong {
+  display: block;
+  font-family: Georgia, serif;
+  font-size: 40px;
+  margin-bottom: 8px;
+  color: var(--dark);
+}
+.stat.declined strong { color: var(--red); }
+.attendance {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  margin: 20px 0;
+}
+.donut {
+  width: 115px;
+  height: 115px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ded7c4;
+}
+.donut span {
+  background: var(--cream);
+  width: 83px;
+  height: 83px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: bold;
+}
+.toolbar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.toolbar input {
+  flex: 1;
+  min-width: 180px;
+}
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  background: #fffdf7;
+}
+th, td {
+  padding: 13px 11px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th {
+  background: var(--sage);
+  color: white;
+  white-space: nowrap;
+}
+tr:nth-child(even) { background: #f5f1e7; }
+.accepted { color: #526c3c; font-weight: bold; }
+.declined { color: var(--red); }
+.panels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+}
+.meal-row {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.bar {
+  height: 8px;
+  background: #e8e4d8;
+  border-radius: 8px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.bar div {
+  height: 100%;
+  background: var(--sage);
+}
+.small { font-size: 13px; color: #777; }
+footer {
+  text-align: center;
+  padding: 22px;
+  color: var(--dark);
+  font-family: Georgia, serif;
+}
+@media(max-width: 850px) {
+  .layout { grid-template-columns: 1fr; }
+  nav {
+    display: flex;
+    overflow-x: auto;
+    gap: 5px;
+  }
+  nav button {
+    width: auto;
+    white-space: nowrap;
+    margin: 0;
+  }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .panels { grid-template-columns: 1fr; }
+  main { padding: 15px; }
+  .login { margin: 30px 15px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Sam &amp; Jamie's Wedding</h1>
+  <div class="subtitle">Wedding Management Dashboard</div>
+  <div class="date">
+    Monday 16 August 2027 &nbsp; · &nbsp; Bartons Mill
+  </div>
+</header>
+
+<section id="login" class="login" hidden>
+  <h2>Welcome to our private area ♡</h2>
+  <p>Enter your administrator password to continue.</p>
+  <form id="loginForm">
+    <input id="password" type="password"
+      placeholder="Administrator password"
+      aria-label="Administrator password"
+      autocomplete="current-password" required>
+    <button id="loginButton" type="submit">
+      Unlock dashboard ♡
+    </button>
+  </form>
+  <p id="loginError" class="error" role="alert"></p>
+  <a href="/">Back to wedding website</a>
+</section>
+
+<p id="startup" style="text-align:center">
+  Checking your login...
+</p>
+
+<div id="dashboard" class="layout" hidden>
+  <nav id="navigation">
+    <button data-page="Overview" class="active">⌂ Overview</button>
+    <button data-page="Guests">♙ Guests</button>
+    <button data-page="Meal Choices">Meal Choices</button>
+    <button data-page="Wine & Drinks">Wine &amp; Drinks</button>
+    <button data-page="Dietary & Allergies">Dietary &amp; Allergies</button>
+    <button data-page="Song Requests">♫ Song Requests</button>
+    <button data-page="Exports">Exports</button>
+    <button data-page="Settings">Settings</button>
+    <button id="logout">Log out</button>
+  </nav>
+
+  <main>
+    <div class="stats">
+      <div class="stat">
+        <strong id="rsvpCount">—</strong>
+        RSVP submissions
+      </div>
+      <div class="stat">
+        <strong id="guestCount">—</strong>
+        Responding guests
+      </div>
+      <div class="stat">
+        <strong id="attendingCount">—</strong>
+        Attending
+      </div>
+      <div class="stat declined">
+        <strong id="declinedCount">—</strong>
+        Declined
+      </div>
+    </div>
+
+    <div class="attendance">
+      <div id="donut" class="donut">
+        <span id="percentage">—</span>
+      </div>
+      <div id="attendanceText"></div>
+    </div>
+
+    <div class="toolbar">
+      <button id="refresh">Refresh data</button>
+      <span id="updated" class="small"></span>
+    </div>
+
+    <p id="dataError" class="error" role="alert"></p>
+
+    <h2 id="pageTitle">Overview</h2>
+
+    <div id="filters" class="toolbar">
+      <input id="search" type="search"
+        placeholder="Search guests, meals or dietary notes..."
+        aria-label="Search guests">
+      <select id="attendanceFilter" aria-label="Attendance">
+        <option value="">All attendance</option>
+        <option value="accepted">Attending</option>
+        <option value="declined">Declined</option>
+        <option value="pending">Pending</option>
+      </select>
+      <select id="wineFilter" aria-label="Wine preference">
+        <option value="">All wine preferences</option>
+        <option value="red">Red</option>
+        <option value="white">White</option>
+        <option value="either">Either</option>
+      </select>
+    </div>
+
+    <div id="content"></div>
+  </main>
+</div>
+
+<footer>Sam &amp; Jamie ♡ 16.08.2027</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+let data = null;
+let currentPage = "Overview";
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function showLogin() {
+  data = null;
+  $("content").replaceChildren();
+  $("dashboard").hidden = true;
+  $("startup").hidden = true;
+  $("login").hidden = false;
+  $("password").value = "";
+}
+
+async function request(url, options = {}) {
+  const response = await fetch(url, {
+    credentials: "same-origin",
+    cache: "no-store",
+    ...options
+  });
+  return {
+    status: response.status,
+    body: await response.json()
+  };
+}
+
+async function loadData() {
+  $("dataError").textContent = "";
+  try {
+    const result = await request("/api/admin-data");
+
+    if (result.status === 401) {
+      showLogin();
+      return;
+    }
+
+    if (!result.body.success) {
+      throw new Error("Database connection unsuccessful.");
+    }
+
+    data = result.body;
+    $("login").hidden = true;
+    $("startup").hidden = true;
+    $("dashboard").hidden = false;
+
+    const s = data.summary;
+    $("rsvpCount").textContent = s.rsvps;
+    $("guestCount").textContent = s.guests;
+    $("attendingCount").textContent = s.attending;
+    $("declinedCount").textContent = s.declined;
+
+    const percent = s.guests
+      ? s.attending / s.guests * 100 : 0;
+
+    const declinedEnd = s.guests
+      ? (s.attending + s.declined) / s.guests * 100 : 0;
+
+    $("percentage").textContent = Math.round(percent) + "%";
+
+    $("donut").style.background =
+      `conic-gradient(#78865c 0% ${percent}%,
+      #ad6559 ${percent}% ${declinedEnd}%,
+      #ded7c4 ${declinedEnd}% 100%)`;
+
+    $("attendanceText").textContent =
+      `${s.attending} attending · ${s.declined} declined · ` +
+      `${s.pending} pending among submitted guests`;
+
+    $("updated").textContent =
+      "Last refreshed: " + new Date().toLocaleString("en-GB");
+
+    render();
+  } catch (error) {
+    $("startup").hidden = true;
+    $("login").hidden = true;
+    $("dashboard").hidden = false;
+    $("dataError").textContent =
+      "Unable to load wedding data. Please refresh or log in again.";
+  }
+}
+
+function makeTable(headers, rows) {
+  const wrap = element("div", undefined, "table-wrap");
+  const table = element("table");
+  const head = element("thead");
+  const hr = element("tr");
+
+  headers.forEach(h => hr.append(element("th", h)));
+  head.append(hr);
+  table.append(head);
+
+  const body = element("tbody");
+
+  rows.forEach(row => {
+    const tr = element("tr");
+    row.forEach(value => {
+      const td = element("td", value ?? "—");
+      if (value === "Attending") td.className = "accepted";
+      if (value === "Declined") td.className = "declined";
+      tr.append(td);
+    });
+    body.append(tr);
+  });
+
+  table.append(body);
+  wrap.append(table);
+  return wrap;
+}
+
+function guestRows() {
+  const query = $("search").value.toLowerCase().trim();
+  const attendance = $("attendanceFilter").value;
+  const wine = $("wineFilter").value;
+
+  return data.guests.filter(g =>
+    (!attendance || g.attendance === attendance) &&
+    (!wine || g.wine_preference === wine) &&
+    (!query || Object.values(g).some(v =>
+      String(v ?? "").toLowerCase().includes(query)))
+  );
+}
+
+function attendanceLabel(value) {
+  return {
+    accepted: "Attending",
+    declined: "Declined",
+    pending: "Pending"
+  }[value] || value;
+}
+
+function render() {
+  if (!data) return;
+
+  const content = $("content");
+  content.replaceChildren();
+  $("pageTitle").textContent = currentPage;
+
+  const showGuests =
+    currentPage === "Overview" || currentPage === "Guests";
+
+  $("filters").hidden = !showGuests;
+
+  if (showGuests) {
+    const guests = guestRows();
+    const detailed = currentPage === "Guests";
+
+    const headers = [
+      "Guest name", "Attendance", "Starter",
+      "Main", "Dessert", "Wine", "Dietary requirements"
+    ];
+
+    if (detailed) headers.push("Lead guest", "Email", "Phone");
+
+    const rows = guests.map(g => {
+      const row = [
+        g.full_name, attendanceLabel(g.attendance),
+        g.starter, g.main, g.dessert,
+        g.wine_preference, g.dietary_requirements
+      ];
+      if (detailed) row.push(g.lead_guest_name, g.email, g.phone);
+      return row;
+    });
+
+    content.append(makeTable(headers, rows));
+    content.append(element("p",
+      `Showing ${guests.length} of ${data.guests.length} guests`,
+      "small"));
+  }
+
+  if (currentPage === "Meal Choices") {
+    const panels = element("div", undefined, "panels");
+
+    ["starter", "main", "dessert"].forEach(course => {
+      const panel = element("div", undefined, "panel");
+      panel.append(element("h3",
+        course[0].toUpperCase() + course.slice(1)));
+
+      data.meals.filter(m => m.course === course).forEach(m => {
+        const row = element("div", undefined, "meal-row");
+        row.append(element("div", `${m.dish} — ${m.count}`));
+
+        const bar = element("div", undefined, "bar");
+        const fill = element("div");
+        fill.style.width =
+          (data.summary.attending
+            ? m.count / data.summary.attending * 100 : 0) + "%";
+
+        bar.append(fill);
+        row.append(bar);
+        panel.append(row);
+      });
+      panels.append(panel);
+    });
+    content.append(panels);
+  }
+
+  if (currentPage === "Wine & Drinks") {
+    content.append(makeTable(
+      ["Wine preference", "Number of guests"],
+      [
+        ["Red", data.wine.red],
+        ["White", data.wine.white],
+        ["Either", data.wine.either]
+      ]
+    ));
+  }
+
+  if (currentPage === "Dietary & Allergies") {
+    content.append(makeTable(
+      ["Guest name", "Dietary requirements"],
+      data.dietary.map(g => [g.name, g.requirements])
+    ));
+  }
+
+  if (currentPage === "Song Requests") {
+    content.append(makeTable(
+      ["Requested by", "Song requests"],
+      data.songs.map(s => [s.requested_by, s.songs])
+    ));
+  }
+
+  if (currentPage === "Exports") {
+    content.append(element("p",
+      "Export tools will be added after database testing."));
+  }
+
+  if (currentPage === "Settings") {
+    content.append(element("p",
+      "Editing and deleting RSVPs will be enabled after testing. " +
+      "Your existing submissions have not been changed."));
+  }
+}
+
+$("loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  $("loginError").textContent = "";
+  $("loginButton").disabled = true;
+
+  try {
+    const result = await request("/api/admin-auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        password: $("password").value
+      })
+    });
+
+    $("password").value = "";
+
+    if (!result.body.success) {
+      $("loginError").textContent =
+        result.body.message || "Login unsuccessful.";
+      return;
+    }
+
+    await loadData();
+  } catch {
+    $("loginError").textContent = "Unable to log in. Try again.";
+  } finally {
+    $("loginButton").disabled = false;
+  }
+});
+
+$("logout").addEventListener("click", async () => {
+  try {
+    const result = await request("/api/admin-auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "logout" })
+    });
+
+    if (result.body.success) showLogin();
+    else $("dataError").textContent = "Logout unsuccessful.";
+  } catch {
+    $("dataError").textContent = "Unable to log out. Try again.";
+  }
+});
+
+document.querySelectorAll("[data-page]").forEach(button => {
+  button.addEventListener("click", () => {
+    currentPage = button.dataset.page;
+    document.querySelectorAll("[data-page]").forEach(b =>
+      b.classList.toggle("active", b === button));
+    render();
+  });
+});
+
+["search", "attendanceFilter", "wineFilter"].forEach(id => {
+  $(id).addEventListener("input", render);
+});
+
+$("refresh").addEventListener("click", loadData);
+
+(async function init() {
+  try {
+    const result = await request("/api/admin-auth");
+    if (result.body.authenticated) await loadData();
+    else showLogin();
+  } catch {
+    showLogin();
+    $("loginError").textContent =
+      "Unable to check your session. Please try logging in.";
+  }
+})();
+</script>
+</body>
+</html>
