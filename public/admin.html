@@ -270,6 +270,8 @@ nav{background-blend-mode:luminosity,normal;background-color:#78845c;background-
 
 
 #editDialog{width:min(540px,calc(100% - 28px));max-height:90vh;overflow:auto;border:1px solid var(--border);border-radius:14px;background:var(--cream);color:var(--ink);padding:24px}#editDialog::backdrop{background:#25291e88}#editDialog label{display:block;margin:12px 0 5px;font-weight:bold;font-size:13px}#editDialog input,#editDialog select,#editDialog textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--border);border-radius:7px;background:#fffdf8;color:var(--ink)}#editDialog textarea{min-height:80px;resize:vertical}.edit-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.edit-actions button,.row-edit button{white-space:nowrap}.row-edit{display:flex;gap:5px;flex-wrap:wrap}.row-edit button{font-size:12px;padding:7px 9px}.guest-table td:last-child{min-width:150px}.edit-cancel{background:#eee7d8;color:var(--dark)}#editNotice{font-size:13px;color:var(--dark)}
+
+#deleteDialog{width:min(540px,calc(100% - 28px));max-height:90vh;overflow:auto;border:1px solid var(--border);border-radius:14px;background:var(--cream);color:var(--ink);padding:24px}#deleteDialog::backdrop{background:#25291e88}#deleteDialog label{display:block;margin:12px 0 5px;font-weight:bold}#deleteDialog select{width:100%}.delete-outline{background:transparent;color:#934c42;border:1px solid #ad6559}.delete-outline:hover,#deleteConfirm{background:#a05247;color:white}.guest-table td:last-child{min-width:205px}.row-edit{display:grid;grid-template-columns:repeat(2,max-content)}
 </style>
 </head>
 <body>
@@ -379,7 +381,7 @@ nav{background-blend-mode:luminosity,normal;background-color:#78845c;background-
 
 <footer>Sam &amp; Jamie ♡ 16.08.2027</footer>
 
-<dialog id="editDialog" aria-labelledby="editTitle"><h2 id="editTitle"></h2><form id="editForm"><div id="editFields"></div><p id="editError" class="error" role="alert"></p><div class="edit-actions"><button type="submit" id="editSave">Save changes ♡</button><button type="button" id="editCancel" class="edit-cancel">Cancel</button></div></form></dialog><script>
+<dialog id="editDialog" aria-labelledby="editTitle"><h2 id="editTitle"></h2><form id="editForm"><div id="editFields"></div><p id="editError" class="error" role="alert"></p><div class="edit-actions"><button type="submit" id="editSave">Save changes ♡</button><button type="button" id="editCancel" class="edit-cancel">Cancel</button></div></form></dialog><dialog id="deleteDialog" aria-labelledby="deleteTitle"><h2 id="deleteTitle"></h2><form id="deleteForm"><div id="deleteFields"></div><p id="deleteError" class="error" role="alert"></p><div class="edit-actions"><button type="button" id="deleteCancel" class="edit-cancel">Cancel</button><button type="submit" id="deleteConfirm">Confirm deletion</button></div></form></dialog><script>
 const $ = id => document.getElementById(id);
 let data = null;
 let currentPage = "Overview";
@@ -558,6 +560,10 @@ function render() {
         const button = element("button", label); button.type = "button";
         button.addEventListener("click", handler); actions.append(button);
       }
+      for (const [label, entire] of [["Delete guest", false], ["Delete RSVP", true]]) {
+        const button = element("button", label, "delete-outline"); button.type = "button";
+        button.addEventListener("click", () => openDelete(g, entire)); actions.append(button);
+      }
       row.push(actions);
       return row;
     });
@@ -631,7 +637,7 @@ function render() {
 
   if (currentPage === "Settings") {
     content.append(element("p",
-      "Guest and RSVP editing is available in the guest table. Deletion will be enabled after testing."));
+      "Guest and RSVP editing and deletion are available in the guest table. Deletion is permanent."));
   }
 }
 
@@ -752,6 +758,59 @@ $("editForm").addEventListener("submit",async e=>{
     $("editNotice").textContent="Changes saved successfully.";
   }catch{ $("editError").textContent="Unable to confirm save. Refresh the dashboard before trying again."; }
   finally{$("editSave").disabled=false;$("editCancel").disabled=false;}
+});
+
+let deleteContext = null;
+function openDelete(g, entire) {
+  const group = data.guests.filter(x => String(x.rsvp_id) === String(g.rsvp_id));
+  const remaining = group.filter(x => String(x.guest_id) !== String(g.guest_id));
+  const r = data.rsvps.find(x => String(x.rsvp_id) === String(g.rsvp_id));
+  if (!r || !group.length) return;
+  deleteContext = {g, entire};
+  $('deleteTitle').textContent = entire ? 'Delete entire RSVP?' : 'Delete guest?';
+  const fields = $('deleteFields'); fields.replaceChildren();
+  $('deleteError').textContent = '';
+  $('deleteConfirm').disabled = false;
+  fields.append(element('p', 'The following guests will be permanently removed:'));
+  const list = element('ul'); (entire ? group : [g]).forEach(x => list.append(element('li', x.full_name))); fields.append(list);
+  fields.append(element('p', entire ? 'Their meal choices, contact details and song requests will also be removed.' : 'This guest’s meal choices will also be removed.'));
+  if (!entire && !remaining.length) {
+    fields.append(element('p','This is the only guest on this RSVP. Cancel and choose Delete RSVP instead.','error'));
+    $('deleteConfirm').disabled = true;
+  } else if (!entire && (Number(g.is_lead_guest) === 1 || (g.is_lead_guest == null && g.full_name === r.lead_guest_name))) {
+    replacementField(remaining);
+  }
+  fields.append(element('p','This action cannot be undone.','error'));
+  $('deleteDialog').showModal();
+}
+function replacementField(candidates) {
+  if ($('replacementGuest')) return;
+  const label = element('label','Choose a replacement lead guest'); label.htmlFor='replacementGuest';
+  const select = element('select'); select.id='replacementGuest'; select.required=true;
+  const blank=element('option','Select a guest'); blank.value=''; select.append(blank);
+  candidates.forEach(x=>{const option=element('option',x.full_name);option.value=String(x.guest_id);select.append(option);});
+  $('deleteFields').append(label,select,element('p','Existing contact details and song requests will be retained. You can edit these afterwards.','small'));
+}
+$('deleteCancel').addEventListener('click',()=>$('deleteDialog').close());
+$('deleteDialog').addEventListener('cancel',e=>{if($('deleteCancel').disabled)e.preventDefault();});
+$('deleteDialog').addEventListener('close',()=>{deleteContext=null;$('deleteFields').replaceChildren();});
+$('deleteForm').addEventListener('submit',async e=>{
+  e.preventDefault(); if(!deleteContext || $('deleteConfirm').disabled)return;
+  const {g,entire}=deleteContext;
+  const payload={action:entire?'delete_rsvp':'delete_guest',confirmed:true};
+  payload[entire?'rsvp_id':'guest_id']=entire?g.rsvp_id:g.guest_id;
+  if($('replacementGuest'))payload.replacement_guest_id=Number($('replacementGuest').value);
+  $('deleteConfirm').disabled=true;$('deleteCancel').disabled=true;$('deleteError').textContent='';
+  try {
+    const result=await request('/api/admin-delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if(result.status===401){$('deleteDialog').close();showLogin();$('loginError').textContent='Session expired. Please log in again.';return;}
+    if(!result.body.success){
+      if(result.body.code==='REPLACEMENT_REQUIRED' && Array.isArray(result.body.candidates)) replacementField(result.body.candidates);
+      $('deleteError').textContent=result.body.message||'Unable to delete.';return;
+    }
+    $('deleteDialog').close();await loadData();$('editNotice').textContent=result.body.message||'Deletion completed.';
+  } catch { $('deleteError').textContent='Unable to confirm deletion. Cancel and refresh before trying again.'; }
+  finally {$('deleteConfirm').disabled=false;$('deleteCancel').disabled=false;}
 });
 
 (async function init() {
