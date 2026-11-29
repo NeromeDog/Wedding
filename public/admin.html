@@ -272,6 +272,8 @@ nav{background-blend-mode:luminosity,normal;background-color:#78845c;background-
 #editDialog{width:min(540px,calc(100% - 28px));max-height:90vh;overflow:auto;border:1px solid var(--border);border-radius:14px;background:var(--cream);color:var(--ink);padding:24px}#editDialog::backdrop{background:#25291e88}#editDialog label{display:block;margin:12px 0 5px;font-weight:bold;font-size:13px}#editDialog input,#editDialog select,#editDialog textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--border);border-radius:7px;background:#fffdf8;color:var(--ink)}#editDialog textarea{min-height:80px;resize:vertical}.edit-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.edit-actions button,.row-edit button{white-space:nowrap}.row-edit{display:flex;gap:5px;flex-wrap:wrap}.row-edit button{font-size:12px;padding:7px 9px}.guest-table td:last-child{min-width:150px}.edit-cancel{background:#eee7d8;color:var(--dark)}#editNotice{font-size:13px;color:var(--dark)}
 
 #deleteDialog{width:min(540px,calc(100% - 28px));max-height:90vh;overflow:auto;border:1px solid var(--border);border-radius:14px;background:var(--cream);color:var(--ink);padding:24px}#deleteDialog::backdrop{background:#25291e88}#deleteDialog label{display:block;margin:12px 0 5px;font-weight:bold}#deleteDialog select{width:100%}.delete-outline{background:transparent;color:#934c42;border:1px solid #ad6559}.delete-outline:hover,#deleteConfirm{background:#a05247;color:white}.guest-table td:last-child{min-width:205px}.row-edit{display:grid;grid-template-columns:repeat(2,max-content)}
+
+#addDialog{width:min(620px,94vw);max-height:88vh;overflow:auto;border:1px solid var(--border);border-radius:14px;background:#fffdf7;color:var(--ink);padding:24px}#addDialog::backdrop{background:#0007}#addDialog label{display:block;margin:12px 0 5px}#addDialog input,#addDialog select,#addDialog textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--border);border-radius:7px;background:#fffdf8}#addDialog fieldset{border:1px solid var(--border);border-radius:9px;margin:16px 0;padding:14px}#addDialog legend{color:var(--dark);font-weight:bold}#addDialog .edit-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
 </style>
 </head>
 <body>
@@ -323,11 +325,11 @@ nav{background-blend-mode:luminosity,normal;background-color:#78845c;background-
     <div class="stats">
       <div class="stat">
         <strong><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg><span id="rsvpCount">—</span></strong>
-        RSVP submissions
+        RSVP records
       </div>
       <div class="stat">
         <strong><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 20v-3a7 7 0 0 1 14 0v3 M17 4a3 3 0 0 1 0 6 M19 13q3 1 3 6"/></svg><span id="guestCount">—</span></strong>
-        Responding guests
+        Total guests
       </div>
       <div class="stat">
         <strong><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/></svg><span id="attendingCount">—</span></strong>
@@ -349,6 +351,7 @@ nav{background-blend-mode:luminosity,normal;background-color:#78845c;background-
     </div>
     <div class="toolbar">
       <button id="refresh">Refresh data</button>
+      <button id="addGuestButton" type="button">+ Add Guest / RSVP</button>
       <span id="updated" class="small"></span>
     </div>
 
@@ -381,7 +384,8 @@ nav{background-blend-mode:luminosity,normal;background-color:#78845c;background-
 
 <footer>Sam &amp; Jamie ♡ 16.08.2027</footer>
 
-<dialog id="editDialog" aria-labelledby="editTitle"><h2 id="editTitle"></h2><form id="editForm"><div id="editFields"></div><p id="editError" class="error" role="alert"></p><div class="edit-actions"><button type="submit" id="editSave">Save changes ♡</button><button type="button" id="editCancel" class="edit-cancel">Cancel</button></div></form></dialog><dialog id="deleteDialog" aria-labelledby="deleteTitle"><h2 id="deleteTitle"></h2><form id="deleteForm"><div id="deleteFields"></div><p id="deleteError" class="error" role="alert"></p><div class="edit-actions"><button type="button" id="deleteCancel" class="edit-cancel">Cancel</button><button type="submit" id="deleteConfirm">Confirm deletion</button></div></form></dialog><script>
+<dialog id="editDialog" aria-labelledby="editTitle"><h2 id="editTitle"></h2><form id="editForm"><div id="editFields"></div><p id="editError" class="error" role="alert"></p><div class="edit-actions"><button type="submit" id="editSave">Save changes ♡</button><button type="button" id="editCancel" class="edit-cancel">Cancel</button></div></form></dialog><dialog id="deleteDialog" aria-labelledby="deleteTitle"><h2 id="deleteTitle"></h2><form id="deleteForm"><div id="deleteFields"></div><p id="deleteError" class="error" role="alert"></p><div class="edit-actions"><button type="button" id="deleteCancel" class="edit-cancel">Cancel</button><button type="submit" id="deleteConfirm">Confirm deletion</button></div></form></dialog><dialog id="addDialog" aria-labelledby="addTitle"><h2 id="addTitle">Add Guest / RSVP</h2><form id="addForm"><label for="addMode">Choose an option</label><select id="addMode"><option value="create_rsvp">Create a new RSVP</option><option value="add_guest">Add to an existing RSVP</option></select><div id="addExisting" hidden><label for="addRsvp">Select RSVP</label><select id="addRsvp" disabled></select></div><div id="addContacts"><label for="addEmail">Email address (optional)</label><input id="addEmail" type="email" maxlength="254"><label for="addPhone">Telephone number (optional)</label><input id="addPhone" type="tel" maxlength="40"><label for="addSongs">Song requests (optional)</label><textarea id="addSongs" maxlength="4000"></textarea></div><div id="addGuests"></div><button type="button" id="addAnother">+ Add another guest</button><p id="addError" class="error" role="alert"></p><div class="edit-actions"><button type="submit" id="addSave">Save RSVP</button><button type="button" id="addCancel" class="edit-cancel">Cancel</button></div></form></dialog>
+<script>
 const $ = id => document.getElementById(id);
 let data = null;
 let currentPage = "Overview";
@@ -812,6 +816,34 @@ $('deleteForm').addEventListener('submit',async e=>{
   } catch { $('deleteError').textContent='Unable to confirm deletion. Cancel and refresh before trying again.'; }
   finally {$('deleteConfirm').disabled=false;$('deleteCancel').disabled=false;}
 });
+
+
+function addField(parent,name,label,type,options=[],required=true){
+ const l=element('label',label);const f=element(type==='select'?'select':type==='textarea'?'textarea':'input');
+ f.name=name;f.id='add_'+name+'_'+parent.closest('fieldset').dataset.index; l.htmlFor=f.id;f.required=required;
+ if(type==='select'){for(const [v,t] of options){const o=element('option',t);o.value=v;f.append(o);}}else if(type!=='textarea')f.type=type;
+ parent.append(l,f);return f;
+}
+let addIndex=0;
+function addGuestFields(){
+ const root=$('addGuests');if(root.children.length>=4)return;
+ const f=element('fieldset');f.dataset.index=String(++addIndex);root.append(f);f.append(element('legend','Guest'));
+ addField(f,'full_name','Full name','text').maxLength=250;
+ const status=addField(f,'attendance','Attendance','select',[['pending','Pending response'],['accepted','Attending'],['declined','Not attending']]);
+ const meals=element('div');f.append(meals);
+ for(const c of ['starter','main','dessert'])addField(meals,c+'_id',c==='main'?'Main course':c[0].toUpperCase()+c.slice(1),'select',[['','Choose a dish'],...data.menu.filter(m=>m.course===c&&['adult','both'].includes(m.menu_type)&&(m.is_active==null||Number(m.is_active)===1)).map(m=>[String(m.menu_option_id),m.dish_name])]);
+ addField(meals,'wine_preference','Wine preference','select',[['','Choose wine'],['red','Red'],['white','White'],['either','Either']]);
+ addField(meals,'dietary_requirements','Dietary requirements and allergies','textarea',[],false).maxLength=2000;
+ function toggle(){meals.hidden=status.value!=='accepted';meals.querySelectorAll('select,textarea').forEach(x=>x.disabled=meals.hidden);}
+ status.addEventListener('change',toggle);toggle();
+ const remove=element('button','Remove guest','edit-cancel');remove.type='button';remove.dataset.remove='true';remove.onclick=()=>{f.remove();updateAddLabels();};f.append(remove);updateAddLabels();
+}
+function updateAddLabels(){const existing=$('addMode').value==='add_guest';const fs=[...$('addGuests').children];fs.forEach((f,i)=>{f.querySelector('legend').textContent=existing?'Additional guest':i===0?'Lead guest':'Guest '+(i+1);f.querySelector('[data-remove]').hidden=i===0;});$('addAnother').hidden=existing||fs.length>=4;}
+function setAddMode(){const existing=$('addMode').value==='add_guest';$('addExisting').hidden=!existing;$('addRsvp').disabled=!existing;$('addRsvp').required=existing;$('addContacts').hidden=existing;$('addContacts').querySelectorAll('input,textarea').forEach(x=>x.disabled=existing);if(existing)while($('addGuests').children.length>1)$('addGuests').lastElementChild.remove();$('addSave').textContent=existing?'Add guest':'Save RSVP';updateAddLabels();}
+$('addGuestButton').onclick=()=>{if(!data)return;$('addForm').reset();$('addError').textContent='';$('addGuests').replaceChildren();const sel=$('addRsvp');sel.replaceChildren();const blank=element('option','Choose an RSVP');blank.value='';sel.append(blank);for(const r of data.rsvps){const count=data.guests.filter(g=>String(g.rsvp_id)===String(r.rsvp_id)).length;const o=element('option',`${r.lead_guest_name} (${count}/4 guests)`);o.value=String(r.rsvp_id);o.disabled=count>=4;sel.append(o);}addGuestFields();setAddMode();$('addDialog').showModal();};
+$('addMode').onchange=setAddMode;$('addAnother').onclick=addGuestFields;$('addCancel').onclick=()=>$('addDialog').close();
+$('addDialog').addEventListener('cancel',e=>{if($('addSave').disabled)e.preventDefault();});$('addDialog').addEventListener('close',()=>{$('addForm').reset();$('addGuests').replaceChildren();});
+$('addForm').addEventListener('submit',async e=>{e.preventDefault();if($('addSave').disabled)return;const action=$('addMode').value;const guests=[...$('addGuests').children].map(f=>Object.fromEntries([...f.querySelectorAll('input,select,textarea')].filter(x=>!x.disabled).map(x=>[x.name,x.value])));const payload=action==='create_rsvp'?{action,guests,email:$('addEmail').value,phone:$('addPhone').value,song_requests:$('addSongs').value}:{action,rsvp_id:Number($('addRsvp').value),guest:guests[0]};$('addSave').disabled=true;$('addCancel').disabled=true;$('addError').textContent='';try{const send=()=>request('/api/admin-add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});let result=await send();if(result.body.code==='POSSIBLE_DUPLICATE'){const names=(result.body.duplicates||[]).map(g=>g.full_name).join(', ');if(!window.confirm('Possible duplicate: '+names+'. Add anyway?')){$('addError').textContent='Not saved. Check the guest names.';return;}payload.allow_duplicate=true;result=await send();}if(result.status===401){$('addDialog').close();showLogin();$('loginError').textContent='Session expired. Please log in again.';return;}if(!result.body.success){$('addError').textContent=result.body.message||'Unable to add guest.';return;}$('addDialog').close();await loadData();$('editNotice').textContent=result.body.message||'Guest saved.';}catch{$('addError').textContent='Unable to confirm save. Cancel and refresh before trying again.';}finally{$('addSave').disabled=false;$('addCancel').disabled=false;}});
 
 (async function init() {
   try {
