@@ -276,6 +276,8 @@ nav{background-blend-mode:luminosity,normal;background-color:#78845c;background-
 #addDialog{width:min(620px,94vw);max-height:88vh;overflow:auto;border:1px solid var(--border);border-radius:14px;background:#fffdf7;color:var(--ink);padding:24px}#addDialog::backdrop{background:#0007}#addDialog label{display:block;margin:12px 0 5px}#addDialog input,#addDialog select,#addDialog textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--border);border-radius:7px;background:#fffdf8}#addDialog fieldset{border:1px solid var(--border);border-radius:9px;margin:16px 0;padding:14px}#addDialog legend{color:var(--dark);font-weight:bold}#addDialog .edit-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
 
 .export-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px}.export-grid .panel h3{margin-top:0}.export-grid button{display:block;margin:8px 0;width:100%;text-align:left}#cateringPrint{display:none}@media print{body:has(#cateringPrint)>:not(#cateringPrint){display:none!important}#cateringPrint{display:block!important;color:#000;background:white}#cateringPrint table{font-size:10pt;width:100%;table-layout:auto}#cateringPrint th{color:#000;background:#eee;white-space:normal}#cateringPrint .table-wrap{overflow:visible;border:0}#cateringPrint tr{break-inside:avoid}#cateringPrint thead{display:table-header-group}@page{size:A4 landscape;margin:12mm}}
+
+.invitation-table{min-width:900px}.invitation-table td:nth-child(2){font-family:monospace;min-width:190px;overflow-wrap:anywhere}.invitation-table td:first-child{min-width:180px}.invite-actions{display:grid;grid-template-columns:repeat(2,minmax(110px,1fr));gap:6px}.invite-actions button{font-size:12px;padding:8px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -313,6 +315,7 @@ nav{background-blend-mode:luminosity,normal;background-color:#78845c;background-
   <nav id="navigation">
     <button data-page="Overview" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10H3z M9 20v-7h6v7"/></svg>Overview</button>
     <button data-page="Guests"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 20v-3a7 7 0 0 1 14 0v3 M17 4a3 3 0 0 1 0 6 M19 13q3 1 3 6"/></svg>Guests</button>
+    <button data-page="Invitations"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>Invitations</button>
     <button data-page="Meal Choices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v7m3-7v7m3-7v7M5 8q3 6 6 0M8 12v9M19 3v18m0-18q-5 4-4 10h4"/></svg>Meal Choices</button>
     <button data-page="Wine & Drinks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l1 7a6 6 0 0 1-12 0z M12 16v5m-5 0h10"/></svg>Wine &amp; Drinks</button>
     <button data-page="Dietary & Allergies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21Q4 4 21 3q0 17-14 15M3 21L16 8"/></svg>Dietary &amp; Allergies</button>
@@ -567,6 +570,73 @@ function renderExports(content){
  card('Meal quantities','Portions per dish, including zero selections.',[csv('Meal quantities')]);card('Wine preferences','Individual choices and totals.',[csv('Wine preferences'),csv('Wine totals')]);card('Song requests','Requested songs for the DJ.',[csv('Song requests')]);
 }
 
+
+async function renderInvitations(content) {
+  const root=element('section'); content.append(root);
+  const note=element('p','Loading invitations…','small'); root.append(note);
+  const active=()=>root.isConnected && currentPage==='Invitations' && data;
+  let groups=[];
+  const button=(label,fn)=>{const b=element('button',label);b.type='button';b.onclick=fn;return b;};
+  async function copy(value){
+    try {await navigator.clipboard.writeText(value); status.textContent='Copied to clipboard.';}
+    catch {window.prompt('Copy this value:',value);}
+  }
+  async function update(g,action){
+    if(action==='regenerate'&&!window.confirm('Replace this code? Previously printed codes and links will stop working once personalised RSVP is enabled.'))return;
+    const controls=[...root.querySelectorAll('button')]; controls.forEach(b=>b.disabled=true);
+    try {
+      const r=await request('/api/admin-invitations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rsvp_id:Number(g.rsvp_id),action,confirmed:action==='regenerate'})});
+      if(r.status===401){showLogin();return;}
+      if(!r.body.success)throw new Error(r.body.message||'Update failed.');
+      if(!active())return;
+      groups=r.body.invitations;draw();status.textContent='Invitation updated.';
+    } catch(e){if(active())status.textContent=e.message;}
+    finally{controls.forEach(b=>b.disabled=false);}
+  }
+  const status=element('p','','small');status.setAttribute('role','status');
+  const stats=element('div',undefined,'stats');
+  const toolbar=element('div',undefined,'toolbar');
+  const search=element('input');search.placeholder='Search guest names…';search.setAttribute('aria-label','Search invitations');
+  const filter=element('select');filter.setAttribute('aria-label','Invitation status');
+  for(const [v,t] of [['','All groups'],['missing','No code yet'],['unsent','Not sent'],['sent','Sent'],['awaiting','Sent, awaiting response'],['received','Response received']]){const o=element('option',t);o.value=v;filter.append(o);}
+  toolbar.append(search,filter,button('+ New guest group',()=>$('addGuestButton').click()),button('Refresh',()=>render()));
+  const table=element('div');
+  function draw(){
+    const issued=groups.filter(g=>g.invitation_code);
+    stats.replaceChildren();
+    for(const [label,n] of [['Total invitations',issued.length],['Invitations sent',issued.filter(g=>g.invitation_sent_at).length],['Responses received',issued.filter(g=>g.response_received_at).length],['Awaiting response',issued.filter(g=>g.invitation_sent_at&&!g.response_received_at).length]]){
+      const card=element('div',undefined,'stat');card.append(element('strong',n),element('span',label));stats.append(card);
+    }
+    const q=search.value.trim().toLowerCase(),f=filter.value;
+    const visible=groups.filter(g=>{
+      const names=(g.guests||[]).map(x=>x.full_name).join(' ');
+      return (!q||`${g.lead_guest_name} ${names}`.toLowerCase().includes(q))&&(!f||({missing:!g.invitation_code,unsent:!!g.invitation_code&&!g.invitation_sent_at,sent:!!g.invitation_sent_at,awaiting:!!g.invitation_sent_at&&!g.response_received_at,received:!!g.response_received_at})[f]);
+    });
+    const rows=visible.map(g=>{
+      const actions=element('div',undefined,'invite-actions');
+      if(!g.invitation_code)actions.append(button('Generate code',()=>update(g,'generate')));
+      else {
+        actions.append(button('Copy code',()=>copy(g.invitation_code)),button('Copy RSVP link',()=>copy(g.invitation_url)),button(g.invitation_sent_at?'Mark unsent':'Mark sent',()=>update(g,g.invitation_sent_at?'mark_unsent':'mark_sent')),button('Replace code',()=>update(g,'regenerate')));
+      }
+      const response=g.response_received_at?'Received':g.invitation_code?'Not recorded':'—';
+      return [(g.guests||[]).map(x=>x.full_name).join(', ')||g.lead_guest_name,g.invitation_code||'Not generated',g.invitation_sent_at?'Sent':'Not sent',response,actions];
+    });
+    const t=makeTable(['Guest group','Invitation code','Invitation','Response','Actions'],rows);
+    t.querySelector('table').classList.add('invitation-table');
+    table.replaceChildren(t,element('p',`${visible.length} of ${groups.length} guest groups`,'small'));
+  }
+  search.oninput=draw;filter.onchange=draw;
+  try{
+    const r=await request('/api/admin-invitations');
+    if(r.status===401){showLogin();return;}
+    if(!r.body.success||!Array.isArray(r.body.invitations))throw new Error(r.body.message||'Unable to load invitations.');
+    if(!active())return;
+    groups=r.body.invitations;
+    root.replaceChildren(element('p','Create guest groups using Add Guest / RSVP (choose Pending for guests who have not replied), then generate one code per group. Existing RSVP records are not automatically counted as invitation responses.','small'),stats,toolbar,status,table,element('p','Personalised links are for testing only until the public RSVP system is updated. Do not send or print them yet.','small'));
+    draw();
+  }catch(e){if(active())note.textContent=e.message;}
+}
+
 function render() {
   if (!data) return;
 
@@ -672,6 +742,8 @@ function render() {
       data.songs.map(s => [s.requested_by, s.songs])
     ));
   }
+
+  if (currentPage === "Invitations") renderInvitations(content);
 
   if (currentPage === "Exports") {
     renderExports(content);
