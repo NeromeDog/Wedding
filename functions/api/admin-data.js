@@ -33,14 +33,15 @@ export async function onRequestGet({ request, env }) {
     // Retrieve RSVP submissions
     const rsvps = await env.DB.prepare(`
       SELECT
-        rsvp_id,
+        r.rsvp_id,
         lead_guest_name,
         email,
         phone,
         song_requests,
-        submitted_at,
-        updated_at
-      FROM rsvps
+        r.submitted_at,
+        r.updated_at,
+        i.response_received_at
+      FROM rsvps r LEFT JOIN invitations i ON i.rsvp_id=r.rsvp_id
       ORDER BY submitted_at DESC
     `).all();
 
@@ -150,7 +151,8 @@ export async function onRequestGet({ request, env }) {
     return reply({
       success: true,
       summary: {
-        rsvps: rsvps.results.length,
+        rsvps: rsvps.results.filter(r => r.response_received_at).length,
+        groups: rsvps.results.length,
         guests: guestList.length,
         attending: attending.length,
         declined: declined.length,
