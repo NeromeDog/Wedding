@@ -7,7 +7,8 @@ function reply(data, status = 200) {
   }});
 }
 function code() {
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,'0')).join('').toUpperCase();
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from(crypto.getRandomValues(new Uint8Array(6)), b => alphabet[b & 31]).join('');
 }
 async function list(env) {
   const {results} = await env.DB.prepare(`SELECT r.rsvp_id, r.lead_guest_name,
