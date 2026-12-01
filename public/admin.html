@@ -1933,6 +1933,17 @@ function renderGroupedGuests(content) {
   const records=new Map((data.rsvps||[]).map(r=>[String(r.rsvp_id),r]));
   const button=(label,fn,cls)=>{const b=element('button',label,cls);b.type='button';b.onclick=fn;return b;};
   const count=element('p','','small');
+  let bulkOpen = null;
+  const controls=element('div',undefined,'rsvp-group-actions');
+  function setAll(open){
+    bulkOpen=open;
+    for(const group of list.querySelectorAll('details.rsvp-group')){
+      if(open)collapsedRsvpGroups.delete(group.dataset.rsvpId);else collapsedRsvpGroups.add(group.dataset.rsvpId);
+      group.open=open;
+    }
+  }
+  controls.append(button('Expand all',()=>setAll(true)),button('Collapse all',()=>setAll(false)));
+  content.append(controls);
   content.append(element('p','Guests are grouped by RSVP. Search or filter to see the entire matching group. Select a group heading to collapse or expand it.','scroll-note'),list,count);
   function draw(invites,failed=false){
     list.replaceChildren();let shown=0,people=0;
@@ -1941,8 +1952,8 @@ function renderGroupedGuests(content) {
       if(!matching.has(id)&&!codeMatch)continue;
       shown++;people+=guests.length;
       const r=records.get(id)||guests[0];const lead=guests.find(g=>Number(g.is_lead_guest)===1)||guests.find(g=>g.full_name===r.lead_guest_name)||guests[0];
-      const group=element('details',undefined,'rsvp-group');group.open=!collapsedRsvpGroups.has(id)||!!query;
-      group.ontoggle=()=>{if(query)return;if(group.open)collapsedRsvpGroups.delete(id);else collapsedRsvpGroups.add(id);};
+      const group=element('details',undefined,'rsvp-group');group.dataset.rsvpId=id;group.open=bulkOpen===null?(!collapsedRsvpGroups.has(id)||!!query):!collapsedRsvpGroups.has(id); 
+      group.ontoggle=()=>{if(!group.isConnected)return;if(group.open)collapsedRsvpGroups.delete(id);else collapsedRsvpGroups.add(id);};
       group.append(element('summary',`RSVP Group ${id} — ${r.lead_guest_name||lead.full_name} · ${guests.length} ${guests.length===1?'guest':'guests'}`));
       const meta=element('div',undefined,'rsvp-group-meta');
       meta.append(element('span','Invitation code: '+(inv?.invitation_code||(failed?'Unavailable':invites.size?'Not generated':'Checking…'))),element('span',inv?.invitation_sent_at?'Invitation sent':inv?'Invitation not sent':failed?'Invitation status unavailable':'Checking invitation status…'),element('span','Email: '+(r.email||'—')),element('span','Phone: '+(r.phone||'—')));group.append(meta);
