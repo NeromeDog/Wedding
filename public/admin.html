@@ -280,6 +280,9 @@ nav{background-blend-mode:luminosity,normal;background-color:#78845c;background-
 .invitation-table{min-width:900px}.invitation-table td:nth-child(2){font-family:monospace;min-width:190px;overflow-wrap:anywhere}.invitation-table td:first-child{min-width:180px}.invite-actions{display:grid;grid-template-columns:repeat(2,minmax(110px,1fr));gap:6px}.invite-actions button{font-size:12px;padding:8px;white-space:nowrap}
 
 .qr-dialog{max-width:95vw;border:1px solid var(--border);border-radius:14px;background:#fffdf7;padding:20px;text-align:center}.qr-dialog button{margin:6px}.qr-card{text-align:center;background:white;color:#333;padding:18px;border:1px solid #aaa;break-inside:avoid}.qr-card canvas{width:38mm;height:38mm;display:block;margin:8px auto;image-rendering:pixelated}.qr-card h2,.qr-card h3,.qr-card p{margin:7px 0}.qr-card strong{letter-spacing:3px}.qr-print{display:none}@media print{body:has(.qr-print)>:not(.qr-print){display:none!important}.qr-print{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8mm}.qr-card{break-inside:avoid;page-break-inside:avoid}}
+
+/* RSVP group view, scoped to Guests */
+.rsvp-group-list{display:grid;gap:12px}.rsvp-group{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#fffdf7}.rsvp-group:nth-child(even){background:#f0eddf}.rsvp-group summary{cursor:pointer;padding:14px 16px;color:var(--dark);font-weight:bold}.rsvp-group-meta{padding:0 16px 12px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;overflow-wrap:anywhere}.rsvp-group-actions{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 12px}.rsvp-group-actions button{font-size:12px;padding:7px 10px}.rsvp-group .table-wrap{border:0;border-top:1px solid var(--border);border-radius:0}.rsvp-group table,.rsvp-group tr:nth-child(even){background:transparent}.rsvp-group .guest-table{min-width:1050px}.rsvp-group .row-edit{display:flex;gap:5px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -1919,6 +1922,43 @@ async function renderInvitations(content) {
   }catch(e){if(active())note.textContent=e.message;}
 }
 
+
+const collapsedRsvpGroups = new Set();
+function renderGroupedGuests(content) {
+  const matching = new Set(guestRows().map(g=>String(g.rsvp_id)));
+  const groups = new Map();
+  for(const g of data.guests){const id=String(g.rsvp_id);if(!groups.has(id))groups.set(id,[]);groups.get(id).push(g);}
+  const list=element('div',undefined,'rsvp-group-list');
+  const query=$('search').value.trim().toLowerCase();
+  const records=new Map((data.rsvps||[]).map(r=>[String(r.rsvp_id),r]));
+  const button=(label,fn,cls)=>{const b=element('button',label,cls);b.type='button';b.onclick=fn;return b;};
+  const count=element('p','','small');
+  content.append(element('p','Guests are grouped by RSVP. Search or filter to see the entire matching group. Select a group heading to collapse or expand it.','scroll-note'),list,count);
+  function draw(invites,failed=false){
+    list.replaceChildren();let shown=0,people=0;
+    for(const [id,guests] of groups){
+      const inv=invites.get(id);const codeMatch=query&&String(inv?.invitation_code||'').toLowerCase().includes(query)&&guests.some(g=>(!$('attendanceFilter').value||g.attendance===$('attendanceFilter').value)&&(!$('wineFilter').value||g.wine_preference===$('wineFilter').value));
+      if(!matching.has(id)&&!codeMatch)continue;
+      shown++;people+=guests.length;
+      const r=records.get(id)||guests[0];const lead=guests.find(g=>Number(g.is_lead_guest)===1)||guests.find(g=>g.full_name===r.lead_guest_name)||guests[0];
+      const group=element('details',undefined,'rsvp-group');group.open=!collapsedRsvpGroups.has(id)||!!query;
+      group.ontoggle=()=>{if(query)return;if(group.open)collapsedRsvpGroups.delete(id);else collapsedRsvpGroups.add(id);};
+      group.append(element('summary',`RSVP Group ${id} — ${r.lead_guest_name||lead.full_name} · ${guests.length} ${guests.length===1?'guest':'guests'}`));
+      const meta=element('div',undefined,'rsvp-group-meta');
+      meta.append(element('span','Invitation code: '+(inv?.invitation_code||(failed?'Unavailable':invites.size?'Not generated':'Checking…'))),element('span',inv?.invitation_sent_at?'Invitation sent':inv?'Invitation not sent':failed?'Invitation status unavailable':'Checking invitation status…'),element('span','Email: '+(r.email||'—')),element('span','Phone: '+(r.phone||'—')));group.append(meta);
+      const actions=element('div',undefined,'rsvp-group-actions');
+      const add=button('Add guest',()=>{$('addGuestButton').click();$('addMode').value='add_guest';setAddMode();$('addRsvp').value=id;});add.disabled=guests.length>=4;
+      actions.append(button('Edit RSVP',()=>openEditor(lead,true)),add,button('View invitation',()=>{const nav=document.querySelector('[data-page="Invitations"]');if(nav)nav.click();}),button('Delete RSVP',()=>openDelete(lead,true),'delete-outline'));group.append(actions);
+      const rows=[...guests].sort((a,b)=>Number(b===lead)-Number(a===lead)).map(g=>{const a=element('div',undefined,'row-edit');a.append(button('Edit guest',()=>openEditor(g,false)),button('Delete guest',()=>openDelete(g,false),'delete-outline'));return [g.full_name+(g===lead?' (lead)':''),attendanceLabel(g.attendance),g.starter,g.main,g.dessert,g.wine_preference,g.dietary_requirements,a];});
+      const table=makeTable(['Guest name','Attendance','Starter','Main','Dessert','Wine','Dietary requirements','Actions'],rows);table.querySelector('table').classList.add('guest-table');group.append(table);list.append(group);
+    }
+    count.textContent=`Showing ${shown} of ${groups.size} RSVP groups · ${people} of ${data.guests.length} guests`;
+    if(!shown)list.append(element('p','No matching RSVP groups.','small'));
+  }
+  draw(new Map());
+  request('/api/admin-invitations').then(r=>{if(!list.isConnected||currentPage!=='Guests')return;if(r.status===401){showLogin();return;}if(!r.body.success||!Array.isArray(r.body.invitations))throw Error();draw(new Map(r.body.invitations.map(g=>[String(g.rsvp_id),g])));}).catch(()=>{if(list.isConnected)draw(new Map(),true);});
+}
+
 function render() {
   if (!data) return;
 
@@ -1931,7 +1971,9 @@ function render() {
 
   $("filters").hidden = !showGuests;
 
-  if (showGuests) {
+  if (currentPage === "Guests") {
+    renderGroupedGuests(content);
+  } else if (showGuests) {
     const guests = guestRows();
     const detailed = currentPage === "Guests";
 
